@@ -1,31 +1,28 @@
 # SIPNA - Sistema Acadêmico Java
 
-Projeto de refatoração de um sistema acadêmico desenvolvido em Java.
+Projeto de refatoração de um sistema acadêmico desenvolvido em Java + SPRING, CRUD, HTML, JS E CSS.
 
 ## Objetivo
 
 Aplicar boas práticas de desenvolvimento como:
 
 - Separação de camadas
-- Princípios SOLID
+- Princípios SOLID, CRUD
 - DAO Pattern
 - Service Layer
+- Programação com Spring, rest.
+- HTML, CSS E JS
 - Organização de pacotes
-
-## Estrutura do Projeto
-
-
-- br.com.sipna
-- model
-- dao
-- service
-- database
-- main
 
 
 ## Tecnologias utilizadas
 
 - Java
+- Rest
+- Spring
+- HTML
+- CSS
+- JS
 - JDBC
 - MySQL
 - Programação orientada a objetos
