@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Adicionar Prof/Aluno</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="section-header">
+        <h2>Adicionar Professor / Aluno</h2>
+        <p>Cadastro de novos professores e alunos no sistema</p>
+      </div>
+
+      <!-- Abas -->
+      <div style="display:flex; gap:0; margin-bottom:20px; border-bottom:2px solid var(--cinza-borda);">
+        <button class="tab-btn active" data-tab="professor"
+                style="padding:10px 24px; background:none; border:none; border-bottom:3px solid var(--azul-principal);
+                       font-weight:700; color:var(--azul-principal); cursor:pointer; font-size:0.9rem; margin-bottom:-2px;">
+          👨‍🏫 Professor
+        </button>
+        <button class="tab-btn" data-tab="aluno"
+                style="padding:10px 24px; background:none; border:none; border-bottom:3px solid transparent;
+                       font-weight:600; color:var(--texto-claro); cursor:pointer; font-size:0.9rem; margin-bottom:-2px;">
+          👨‍🎓 Aluno
+        </button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+
+        <!-- FORM PROFESSOR -->
+        <div class="card slide-up" id="form-professor-card">
+          <h3 style="font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+                      margin-bottom:20px;">Cadastrar Professor</h3>
+          <form id="form-professor" novalidate>
+
+            <div class="form-group">
+              <label class="form-label">Nome Completo</label>
+              <input class="form-control" type="text" id="prof-nome" placeholder="Nome do professor">
+              <span class="form-error" id="err-prof-nome">Nome obrigatório</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Idade</label>
+              <input class="form-control" type="number" id="prof-idade" placeholder="Ex: 32" min="18" max="80">
+              <span class="form-error" id="err-prof-idade">Informe uma idade válida</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Matéria</label>
+              <select class="form-select" id="prof-materia">
+                <option value="">Selecione...</option>
+              </select>
+              <span class="form-error" id="err-prof-materia">Selecione a matéria</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Usuário</label>
+              <input class="form-control" type="text" id="prof-usuario" placeholder="login do professor">
+              <span class="form-error" id="err-prof-usuario">Usuário obrigatório</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Senha</label>
+              <input class="form-control" type="password" id="prof-senha" placeholder="Mín. 4 caracteres">
+              <span class="form-error" id="err-prof-senha">Senha obrigatória</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+              ➕ Cadastrar Professor
+            </button>
+          </form>
+        </div>
+
+        <!-- FORM ALUNO (oculto inicialmente) -->
+        <div class="card slide-up" id="form-aluno-card" style="display:none;">
+          <h3 style="font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+                      margin-bottom:20px;">Cadastrar Aluno</h3>
+          <form id="form-aluno" novalidate>
+
+            <div class="form-group">
+              <label class="form-label">Nome Completo</label>
+              <input class="form-control" type="text" id="aluno-nome" placeholder="Nome do aluno">
+              <span class="form-error" id="err-aluno-nome">Nome obrigatório</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Idade</label>
+              <input class="form-control" type="number" id="aluno-idade" placeholder="Ex: 15" min="5" max="25">
+              <span class="form-error" id="err-aluno-idade">Idade válida (5–25)</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Turma</label>
+              <input class="form-control" type="text" id="aluno-turma" placeholder="Ex: 9A">
+              <span class="form-error" id="err-aluno-turma">Turma obrigatória</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Escola</label>
+              <select class="form-select" id="aluno-escola">
+                <option value="">Selecione a escola...</option>
+              </select>
+              <span class="form-error" id="err-aluno-escola">Selecione a escola</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Usuário</label>
+              <input class="form-control" type="text" id="aluno-usuario" placeholder="login do aluno">
+              <span class="form-error" id="err-aluno-usuario">Usuário obrigatório</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Senha</label>
+              <input class="form-control" type="password" id="aluno-senha" placeholder="Mín. 4 caracteres">
+              <span class="form-error" id="err-aluno-senha">Senha obrigatória</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+              ➕ Cadastrar Aluno
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista -->
+        <div>
+          <h3 style="font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+                      color:var(--texto-escuro);margin-bottom:14px;" id="lista-titulo">
+            👨‍🏫 Professores
+          </h3>
+          <div class="card">
+            <div class="item-list" id="lista-cadastros">
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Session.require(['secretario', 'admin']);
+    if (!user) return;
+    Layout.render(user);
+
+    let tabAtual = 'professor';
+
+    /* Popular selects (fixo para UI) */
+    ['Matemática', 'Português', 'História', 'Geografia', 'Eletiva'].forEach(m => {
+      document.getElementById('prof-materia').innerHTML += `<option value="${m}">${m}</option>`;
+    });
+    ['Escola Municipal Centro', 'Escola Estadual Norte', 'Escola Municipal Sul'].forEach((e, i) => {
+      document.getElementById('aluno-escola').innerHTML += `<option value="${i + 1}">${e}</option>`;
+    });
+
+    /* Abas */
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabAtual = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.style.borderBottomColor = 'transparent';
+          b.style.color = 'var(--texto-claro)';
+          b.style.fontWeight = '600';
+        });
+        btn.style.borderBottomColor = 'var(--azul-principal)';
+        btn.style.color = 'var(--azul-principal)';
+        btn.style.fontWeight = '700';
+
+        document.getElementById('form-professor-card').style.display = tabAtual === 'professor' ? 'block' : 'none';
+        document.getElementById('form-aluno-card').style.display     = tabAtual === 'aluno'     ? 'block' : 'none';
+        document.getElementById('lista-titulo').textContent          = tabAtual === 'professor'
+          ? '👨‍🏫 Professores' : '👨‍🎓 Alunos';
+        renderLista();
+      });
+    });
+
+    /* Renderizar lista */
+    async function renderLista() {
+      const el = document.getElementById('lista-cadastros');
+      el.innerHTML = '';
+      const usuarios = await Api.listarUsuarios();
+      const dados = usuarios.filter(u => u.perfil === (tabAtual === 'professor' ? 'professor' : 'aluno'));
+      if (!dados.length) {
+        el.innerHTML = '<p style="color:var(--texto-claro);text-align:center;padding:12px;">Nenhum registro</p>';
+        return;
+      }
+      dados.forEach((d) => {
+        const sub = tabAtual === 'professor' ? 'Perfil: Professor' : 'Perfil: Aluno';
+        el.innerHTML += `
+          <div class="item-card">
+            <div class="item-info">
+              <span>${tabAtual === 'professor' ? '👨‍🏫' : '👨‍🎓'}</span>
+              <div>
+                <div>${d.nome}</div>
+                <div style="font-size:0.76rem;color:var(--texto-claro);font-weight:400;">${sub} · usuário: ${d.usuario}</div>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="remover('${d.usuario}')">🗑</button>
+          </div>
+        `;
+      });
+    }
+
+    window.remover = async function(username) {
+      if (!confirm('Remover este registro?')) return;
+      try {
+        await Api.removerUsuario(username);
+        await renderLista();
+        Toast.show('Registro removido', 'warning');
+      } catch (error) {
+        Toast.show(error.message || 'Erro ao remover registro', 'error');
+      }
+    };
+
+    /* Form professor */
+    document.getElementById('form-professor').addEventListener('submit', async e => {
+      e.preventDefault();
+      const nome    = document.getElementById('prof-nome');
+      const idade   = document.getElementById('prof-idade');
+      const materia = document.getElementById('prof-materia');
+      const usu     = document.getElementById('prof-usuario');
+      const senha   = document.getElementById('prof-senha');
+
+      let ok = true;
+      ok &= Validar.campo(nome,    'Nome obrigatório',   Validar.minLen(nome.value, 3));
+      ok &= Validar.campo(idade,   'Idade inválida',      Validar.entre(idade.value, 18, 80));
+      ok &= Validar.campo(materia, 'Selecione a matéria', materia.value !== '');
+      ok &= Validar.campo(usu,     'Usuário obrigatório', Validar.minLen(usu.value, 3));
+      ok &= Validar.campo(senha,   'Senha obrigatória',   Validar.minLen(senha.value, 4));
+      if (!ok) { Toast.show('Corrija os campos', 'error'); return; }
+
+      try {
+        await Api.criarUsuario({
+          username: usu.value.trim(),
+          password: senha.value.trim(),
+          perfil: 'PROFESSOR',
+        });
+        e.target.reset();
+        await renderLista();
+        Toast.show('Professor cadastrado!', 'success');
+      } catch (error) {
+        Toast.show(error.message || 'Erro ao cadastrar professor', 'error');
+      }
+    });
+
+    /* Form aluno */
+    document.getElementById('form-aluno').addEventListener('submit', async e => {
+      e.preventDefault();
+      const nome   = document.getElementById('aluno-nome');
+      const idade  = document.getElementById('aluno-idade');
+      const turma  = document.getElementById('aluno-turma');
+      const escola = document.getElementById('aluno-escola');
+      const usu    = document.getElementById('aluno-usuario');
+      const senha  = document.getElementById('aluno-senha');
+
+      let ok = true;
+      ok &= Validar.campo(nome,   'Nome obrigatório',    Validar.minLen(nome.value, 3));
+      ok &= Validar.campo(idade,  'Idade válida (5–25)', Validar.entre(idade.value, 5, 25));
+      ok &= Validar.campo(turma,  'Turma obrigatória',   Validar.obrigatorio(turma.value));
+      ok &= Validar.campo(escola, 'Selecione a escola',  escola.value !== '');
+      ok &= Validar.campo(usu,    'Usuário obrigatório', Validar.minLen(usu.value, 3));
+      ok &= Validar.campo(senha,  'Senha obrigatória',   Validar.minLen(senha.value, 4));
+      if (!ok) { Toast.show('Corrija os campos', 'error'); return; }
+
+      try {
+        await Api.criarUsuario({
+          username: usu.value.trim(),
+          password: senha.value.trim(),
+          perfil: 'ALUNO',
+        });
+        e.target.reset();
+        await renderLista();
+        Toast.show('Aluno cadastrado!', 'success');
+      } catch (error) {
+        Toast.show(error.message || 'Erro ao cadastrar aluno', 'error');
+      }
+    });
+
+    renderLista().catch(() => Toast.show('Erro ao carregar lista do banco', 'error'));
+  });
+</script>
+</body>
+</html>

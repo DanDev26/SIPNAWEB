@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Professor</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📚</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-aulas">1</div>
+            <div class="stat-label">Aulas Registradas</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">👨‍🎓</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-alunos">3</div>
+            <div class="stat-label">Alunos na Turma</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow">✅</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-presentes">2</div>
+            <div class="stat-label">Presentes (última aula)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome-card slide-up">
+        <h2>Bem-vindo(a), <span id="welcome-user"></span> 👋</h2>
+        <p>Selecione uma opção no menu ao lado para registrar aulas e presenças.</p>
+
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:28px;">
+          <a href="registrar-aula.html" class="btn btn-primary">
+            ➕ Registrar Aula e Presença
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Session.require(['professor']);
+    if (!user) return;
+    Layout.render(user);
+    Render.welcome(user);
+
+    Promise.all([
+      Api.historicoAulas(user.usuario),
+      Api.listarAlunos(),
+    ]).then(([aulas, alunos]) => {
+      document.getElementById('stat-aulas').textContent = aulas.length;
+      document.getElementById('stat-alunos').textContent = alunos.length;
+      const ultima = aulas[0];
+      document.getElementById('stat-presentes').textContent = ultima ? ultima.presentes : 0;
+    }).catch(() => Toast.show('Erro ao carregar indicadores', 'error'));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Aluno</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📝</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-materias">5</div>
+            <div class="stat-label">Matérias</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">⭐</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-media">8,0</div>
+            <div class="stat-label">Média Geral</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow">📅</div>
+          <div class="stat-info">
+            <div class="stat-number" id="stat-freq">79,6%</div>
+            <div class="stat-label">Frequência Média</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome-card slide-up">
+        <h2>Bem-vindo(a), <span id="welcome-user"></span> 👋</h2>
+        <p>Selecione uma opção no menu ao lado para consultar seu boletim.</p>
+
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:28px;">
+          <a href="boletim-aluno.html" class="btn btn-primary">
+            📚 Ver Boletim
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Session.require(['aluno']);
+    if (!user) return;
+    Layout.render(user);
+    Render.welcome(user);
+
+    Api.boletimAluno(user.usuario).then(resp => {
+      const boletim = resp.materias || [];
+      document.getElementById('stat-materias').textContent = boletim.length;
+
+      const media = boletim.length ? 7.0 : 0;
+      document.getElementById('stat-media').textContent = media.toFixed(1).replace('.', ',');
+
+      const freq = boletim.length
+        ? (boletim.reduce((s, b) => s + b.frequencia, 0) / boletim.length).toFixed(1).replace('.', ',') + '%'
+        : '0,0%';
+      document.getElementById('stat-freq').textContent = freq;
+    }).catch(() => {
+      document.getElementById('stat-materias').textContent = '0';
+      document.getElementById('stat-media').textContent = '0,0';
+      document.getElementById('stat-freq').textContent = '0,0%';
+      Toast.show('Erro ao carregar boletim', 'error');
+    });
+  });
+</script>
+</body>
+</html>

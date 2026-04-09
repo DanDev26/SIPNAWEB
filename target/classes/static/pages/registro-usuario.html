@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Registrar Usuário</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="section-header">
+        <h2>Registrar Usuário</h2>
+        <p>Cadastro de novo usuário no sistema (admin)</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+
+        <!-- Formulário -->
+        <div class="card slide-up">
+          <form id="form-usuario" novalidate>
+
+            <div class="form-group">
+              <label class="form-label" for="inp-nome">Nome Completo</label>
+              <input class="form-control" type="text" id="inp-nome"
+                     placeholder="Ex: João da Silva">
+              <span class="form-error" id="err-nome">Nome obrigatório (mín. 3 caracteres)</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="inp-usuario">Usuário (login)</label>
+              <input class="form-control" type="text" id="inp-usuario"
+                     placeholder="Ex: joao.silva">
+              <span class="form-error" id="err-usuario">Usuário obrigatório (mín. 3 caracteres)</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="inp-senha-reg">Senha</label>
+              <input class="form-control" type="password" id="inp-senha-reg"
+                     placeholder="Mínimo 4 caracteres">
+              <span class="form-error" id="err-senha-reg">Senha obrigatória (mín. 4 caracteres)</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="inp-idade">Idade</label>
+              <input class="form-control" type="number" id="inp-idade"
+                     placeholder="Ex: 28" min="5" max="80">
+              <span class="form-error" id="err-idade">Informe uma idade válida (5–80)</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sel-permissao">Permissão</label>
+              <select class="form-select" id="sel-permissao">
+                <option value="">Selecione o perfil...</option>
+                <option value="admin">Administrador</option>
+                <option value="secretario">Secretário(a)</option>
+                <option value="professor">Professor(a)</option>
+                <option value="aluno">Aluno(a)</option>
+              </select>
+              <span class="form-error" id="err-permissao">Selecione uma permissão</span>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-top:24px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">
+                👤 Cadastrar Usuário
+              </button>
+              <button type="reset" class="btn btn-outline" id="btn-limpar">
+                🔄 Limpar
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- Lista de Usuários -->
+        <div>
+          <h3 style="font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+                      color:var(--texto-escuro);margin-bottom:14px;">
+            👥 Usuários Cadastrados
+          </h3>
+          <div class="card">
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Usuário</th>
+                    <th>Perfil</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="usuarios-tbody">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Session.require(['admin']);
+    if (!user) return;
+    Layout.render(user);
+
+    const badges = {
+      admin: '<span class="badge badge-red">Admin</span>',
+      secretario: '<span class="badge badge-blue">Secretário</span>',
+      professor:  '<span class="badge badge-yellow">Professor</span>',
+      aluno:      '<span class="badge badge-green">Aluno</span>',
+    };
+
+    /* ── Renderizar tabela ── */
+    async function renderUsuarios() {
+      const tbody = document.getElementById('usuarios-tbody');
+      tbody.innerHTML = '';
+      const usuarios = await Api.listarUsuarios();
+      usuarios.forEach((u) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${u.nome}</td>
+            <td><code>${u.usuario}</code></td>
+            <td>${badges[u.perfil] || u.perfil}</td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="removerUsuario('${u.usuario}')">
+                🗑
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    /* ── Remover ── */
+    window.removerUsuario = async function(username) {
+      if (!confirm('Deseja remover este usuário?')) return;
+      try {
+        await Api.removerUsuario(username);
+        await renderUsuarios();
+        Toast.show('Usuário removido', 'warning');
+      } catch (error) {
+        Toast.show(error.message || 'Erro ao remover usuário', 'error');
+      }
+    };
+
+    /* ── Submit ── */
+    document.getElementById('form-usuario').addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const nome      = document.getElementById('inp-nome');
+      const usuario   = document.getElementById('inp-usuario');
+      const senha     = document.getElementById('inp-senha-reg');
+      const idade     = document.getElementById('inp-idade');
+      const permissao = document.getElementById('sel-permissao');
+
+      let valido = true;
+      valido &= Validar.campo(nome,      'Nome obrigatório (mín. 3 caracteres)', Validar.minLen(nome.value, 3));
+      valido &= Validar.campo(usuario,   'Usuário obrigatório (mín. 3 caracteres)', Validar.minLen(usuario.value, 3));
+      valido &= Validar.campo(senha,     'Senha obrigatória (mín. 4 caracteres)', Validar.minLen(senha.value, 4));
+      valido &= Validar.campo(idade,     'Informe uma idade válida (5–80)', Validar.entre(idade.value, 5, 80));
+      valido &= Validar.campo(permissao, 'Selecione uma permissão', permissao.value !== '');
+
+      if (!valido) { Toast.show('Verifique os campos', 'error'); return; }
+
+      try {
+        await Api.criarUsuario({
+          username: usuario.value.trim(),
+          password: senha.value.trim(),
+          perfil: permissao.value.toUpperCase(),
+        });
+        await renderUsuarios();
+        document.getElementById('form-usuario').reset();
+        Toast.show('Usuário cadastrado com sucesso!', 'success');
+      } catch (error) {
+        Validar.campo(usuario, error.message || 'Erro ao cadastrar usuário', false);
+        Toast.show(error.message || 'Erro ao cadastrar usuário', 'error');
+      }
+    });
+
+    renderUsuarios().catch(() => Toast.show('Não foi possível carregar usuários da API', 'error'));
+  });
+</script>
+</body>
+</html>

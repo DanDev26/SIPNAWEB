@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Registrar Aula</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="section-header">
+        <h2>Registro de Aula</h2>
+        <p>Registre a aula e a presença dos alunos</p>
+      </div>
+
+      <div class="card slide-up">
+        <form id="form-aula" novalidate>
+
+          <!-- Matéria e Nº da Aula -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
+            <div class="form-group">
+              <label class="form-label" for="sel-materia">Matéria</label>
+              <select class="form-select" id="sel-materia">
+                <option value="">Selecione a matéria...</option>
+              </select>
+              <span class="form-error" id="err-materia">Selecione uma matéria</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="inp-aula">Número da Aula</label>
+              <input class="form-control" type="number" id="inp-aula"
+                     placeholder="Ex: 12" min="1" max="999">
+              <span class="form-error" id="err-aula">Informe o número da aula</span>
+            </div>
+          </div>
+
+          <!-- Data -->
+          <div class="form-group" style="max-width:240px; margin-bottom:28px;">
+            <label class="form-label" for="inp-data">Data da Aula</label>
+            <input class="form-control" type="date" id="inp-data"
+                   style="border-radius:12px;">
+            <span class="form-error" id="err-data">Informe a data</span>
+          </div>
+
+          <!-- Lista de Alunos -->
+          <div style="margin-bottom:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;
+                        margin-bottom:14px;">
+              <h3 style="font-family:'Nunito',sans-serif; font-size:1rem; font-weight:800;
+                          color:var(--texto-escuro);">Lista de Presença</h3>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-success btn-sm" id="btn-todos">
+                  ✓ Todos presentes
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" id="btn-nenhum">
+                  ✕ Nenhum
+                </button>
+              </div>
+            </div>
+
+            <div class="item-list" id="lista-alunos">
+              <!-- preenchido via JS -->
+            </div>
+          </div>
+
+          <!-- Botão -->
+          <div style="text-align:center; padding-top:8px;">
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-registrar">
+              📋 Registrar Aula
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Histórico -->
+      <div style="margin-top:24px;">
+        <h3 style="font-family:'Nunito',sans-serif; font-size:1rem; font-weight:800;
+                    color:var(--texto-escuro); margin-bottom:14px;">📅 Últimas Aulas Registradas</h3>
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Matéria</th>
+                  <th>Nº Aula</th>
+                  <th>Data</th>
+                  <th>Presentes</th>
+                </tr>
+              </thead>
+              <tbody id="historico-tbody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Session.require(['professor']);
+    if (!user) return;
+    Layout.render(user);
+
+    const selMateria = document.getElementById('sel-materia');
+    const inpAula    = document.getElementById('inp-aula');
+    const inpData    = document.getElementById('inp-data');
+    const listaEl    = document.getElementById('lista-alunos');
+
+    let alunos = [];
+
+    async function carregarMaterias() {
+      const materias = await Api.listarDisciplinas();
+      selMateria.innerHTML = '<option value="">Selecione a matéria...</option>';
+      materias.forEach(m => {
+        selMateria.innerHTML += `<option value="${m.id}">${m.nome}</option>`;
+      });
+    }
+
+    /* ── Data padrão: hoje ── */
+    inpData.value = new Date().toISOString().slice(0, 10);
+
+    async function carregarAlunos() {
+      alunos = await Api.listarAlunos();
+      renderAlunos();
+    }
+
+    function renderAlunos() {
+      listaEl.innerHTML = '';
+      alunos.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'presenca-row';
+        div.innerHTML = `
+          <span><strong>Aluno:</strong> ${a.nome}</span>
+          <label class="presenca-check">
+            <span>Presente:</span>
+            <input type="checkbox" class="chk-presente" data-id="${a.id}" checked>
+          </label>
+        `;
+        listaEl.appendChild(div);
+      });
+    }
+
+    /* ── Todos / Nenhum ── */
+    document.getElementById('btn-todos').addEventListener('click', () => {
+      document.querySelectorAll('.chk-presente').forEach(c => c.checked = true);
+    });
+    document.getElementById('btn-nenhum').addEventListener('click', () => {
+      document.querySelectorAll('.chk-presente').forEach(c => c.checked = false);
+    });
+
+    /* ── Renderizar histórico ── */
+    async function renderHistorico() {
+      const tbody = document.getElementById('historico-tbody');
+      tbody.innerHTML = '';
+      const historico = await Api.historicoAulas(user.usuario);
+      historico.forEach((aula, i) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${aula.materia}</td>
+            <td>Aula ${aula.id}</td>
+            <td>${aula.data}</td>
+            <td><span class="badge badge-green">${aula.presentes}/${aula.total}</span></td>
+          </tr>
+        `;
+      });
+      if (!historico.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--texto-claro);">Nenhuma aula registrada</td></tr>';
+      }
+    }
+
+    Promise.all([carregarMaterias(), carregarAlunos(), renderHistorico()])
+      .catch(() => Toast.show('Erro ao carregar dados iniciais da API', 'error'));
+
+    /* ── Submit ── */
+    document.getElementById('form-aula').addEventListener('submit', async e => {
+      e.preventDefault();
+      let valido = true;
+
+      valido &= Validar.campo(selMateria, 'Selecione uma matéria', selMateria.value !== '');
+      valido &= Validar.campo(inpAula,    'Informe o número da aula', Validar.numero(inpAula.value));
+      valido &= Validar.campo(inpData,    'Informe a data', Validar.obrigatorio(inpData.value));
+
+      if (!valido) {
+        Toast.show('Corrija os campos destacados', 'error');
+        return;
+      }
+
+      const presentes = [...document.querySelectorAll('.chk-presente')]
+        .filter(c => c.checked)
+        .map(c => parseInt(c.dataset.id));
+
+      try {
+        await Api.registrarAula({
+          disciplinaId: parseInt(selMateria.value),
+          numeroAula: parseInt(inpAula.value),
+          dataAula: inpData.value,
+          professor: user.usuario,
+          presentes,
+        });
+        await renderHistorico();
+        Toast.show('Aula registrada com sucesso!', 'success');
+      } catch (error) {
+        Toast.show(error.message || 'Erro ao registrar aula', 'error');
+        return;
+      }
+
+      /* Resetar */
+      selMateria.value = '';
+      inpAula.value    = '';
+      inpData.value    = new Date().toISOString().slice(0, 10);
+      document.querySelectorAll('.chk-presente').forEach(c => c.checked = true);
+    });
+  });
+</script>
+</body>
+</html>

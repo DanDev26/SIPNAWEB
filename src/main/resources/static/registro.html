@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>Cadastro</h2>
+
+    <form id="registroForm">
+        <input type="text" id="nome" placeholder="Nome" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="senhaRegistro" placeholder="Senha" required>
+
+        <select id="perfil" required>
+            <option value="">Selecione o perfil</option>
+            <option value="Aluno">Aluno</option>
+            <option value="Professor">Professor</option>
+            <option value="Secretario">Secretário</option>
+            <option value="Admin">Admin</option>
+        </select>
+
+        <button type="submit">Cadastrar</button>
+    </form>
+</div>
+
+<script src="js/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPNA – Relatório</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-slot"></div>
+
+  <div class="main-content">
+    <div id="topbar-slot"></div>
+
+    <div class="page-content fade-in">
+
+      <div class="section-header">
+        <h2>Relatório Geral</h2>
+        <p>Frequência por aluno e disciplina</p>
+      </div>
+
+      <!-- Filtros -->
+      <div class="card" style="margin-bottom:20px; display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;">
+        <div class="form-group" style="margin:0; flex:1; min-width:200px;">
+          <label class="form-label">Perfil</label>
+          <select class="form-select" id="filtro-escola">
+            <option value="">Todos os perfis</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+          <label class="form-label">Matéria</label>
+          <select class="form-select" id="filtro-materia">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btn-filtrar">🔍 Filtrar</button>
+        <button class="btn btn-outline" id="btn-limpar-filtro">✕ Limpar</button>
+      </div>
+
+      <!-- Resumo -->
+      <div class="stats-grid" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <div class="stat-icon blue">👨‍🎓</div>
+          <div class="stat-info">
+            <div class="stat-number" id="r-total-alunos">6</div>
+            <div class="stat-label">Total Alunos</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div class="stat-info">
+            <div class="stat-number" id="r-aprovados">4</div>
+            <div class="stat-label">Em situação regular</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">⚠</div>
+          <div class="stat-info">
+            <div class="stat-number" id="r-risco">1</div>
+            <div class="stat-label">Em risco (freq &lt; 75%)</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow">📊</div>
+          <div class="stat-info">
+            <div class="stat-number" id="r-freq-media">—</div>
+            <div class="stat-label">Frequência média geral</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela Alunos -->
+      <div class="card slide-up">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <h3 style="font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;">
+            📋 Boletins por Aluno
+          </h3>
+          <input class="form-control" type="search" id="busca-relatorio"
+                 placeholder="🔍 Buscar aluno..."
+                 style="max-width:220px;border-radius:30px;">
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Aluno</th>
+                <th>Escola</th>
+                <th>Turma</th>
+                <th>Matéria</th>
+                <th>Frequência</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody id="relatorio-tbody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const user = Session.require(['admin', 'secretario']);
+    if (!user) return;
+    Layout.render(user);
+
+    /* Filtros */
+    const selPerfil  = document.getElementById('filtro-escola');
+    const selMateria = document.getElementById('filtro-materia');
+
+    selPerfil.innerHTML += '<option value="aluno">Aluno</option>';
+    selPerfil.innerHTML += '<option value="professor">Professor</option>';
+    selPerfil.innerHTML += '<option value="secretario">Secretário</option>';
+    selPerfil.innerHTML += '<option value="admin">Admin</option>';
+
+    try {
+      const disciplinas = await Api.listarDisciplinas();
+      disciplinas.forEach(d => {
+        selMateria.innerHTML += `<option value="${d.nome}">${d.nome}</option>`;
+      });
+    } catch (_) {}
+
+    let allRows = [];
+
+    async function carregarRelatorio() {
+      const usuarios = await Api.listarUsuarios();
+      const alunos = usuarios.filter(u => u.perfil === 'aluno');
+      const rows = [];
+
+      for (const aluno of alunos) {
+        const resp = await Api.boletimAluno(aluno.usuario);
+        const materias = resp.materias || [];
+        materias.forEach(item => {
+          rows.push({
+            aluno: aluno.nome,
+            perfil: aluno.perfil,
+            escola: '—',
+            turma: '—',
+            materia: item.materia,
+            frequencia: item.frequencia,
+          });
+        });
+      }
+
+      allRows = rows;
+    }
+
+    function renderTabela(rows) {
+      const tbody = document.getElementById('relatorio-tbody');
+      tbody.innerHTML = '';
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--texto-claro);">Sem dados</td></tr>';
+        return;
+      }
+      rows.forEach(r => {
+        const ok = r.frequencia >= 75;
+        tbody.innerHTML += `
+          <tr>
+            <td>${r.aluno}</td>
+            <td style="font-size:0.8rem;">${r.escola}</td>
+            <td>${r.turma}</td>
+            <td>${r.materia}</td>
+            <td>${Render.badgeFreq(r.frequencia.toFixed(2).replace('.',','))}</td>
+            <td>${ok
+              ? '<span class="badge badge-green">Regular</span>'
+              : '<span class="badge badge-red">Em risco</span>'}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function atualizarStats(rows) {
+      const alunosUnicos = [...new Set(rows.map(r => r.aluno))];
+      document.getElementById('r-total-alunos').textContent = alunosUnicos.length;
+
+      const emRisco = alunosUnicos.filter(nome => {
+        const linhas = rows.filter(r => r.aluno === nome);
+        return linhas.some(r => r.frequencia < 75);
+      }).length;
+
+      document.getElementById('r-aprovados').textContent = alunosUnicos.length - emRisco;
+      document.getElementById('r-risco').textContent     = emRisco;
+
+      const freqMedia = rows.length
+        ? (rows.reduce((s, r) => s + r.frequencia, 0) / rows.length).toFixed(1).replace('.',',') + '%'
+        : '—';
+      document.getElementById('r-freq-media').textContent = freqMedia;
+    }
+
+    /* Filtrar */
+    document.getElementById('btn-filtrar').addEventListener('click', () => {
+      let rows = [...allRows];
+      if (selPerfil.value)  rows = rows.filter(r => r.perfil === selPerfil.value);
+      if (selMateria.value) rows = rows.filter(r => r.materia === selMateria.value);
+      renderTabela(rows);
+      atualizarStats(rows);
+    });
+
+    document.getElementById('btn-limpar-filtro').addEventListener('click', () => {
+      selPerfil.value = '';
+      selMateria.value = '';
+      renderTabela(allRows);
+      atualizarStats(allRows);
+    });
+
+    /* Busca */
+    document.getElementById('busca-relatorio').addEventListener('input', function() {
+      const q = this.value.toLowerCase();
+      const rows = allRows.filter(r => r.aluno.toLowerCase().includes(q));
+      renderTabela(rows);
+      atualizarStats(rows);
+    });
+
+    try {
+      await carregarRelatorio();
+      renderTabela(allRows);
+      atualizarStats(allRows);
+    } catch (_) {
+      Toast.show('Erro ao carregar relatório do banco', 'error');
+    }
+  });
+</script>
+</body>
+</html>
